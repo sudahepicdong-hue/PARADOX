@@ -30,6 +30,7 @@ export interface Talent {
   liveStatusText?: string;
   telegramUsername: string; // e.g. "valerie_clubsnight"
   telegramPhone?: string;
+  signupUrl?: string; // link daftar khusus talent (diatur admin); terisi = pelanggan wajib daftar via bot order sebelum chat
   bio: string;
   zodiac: string;
   languages: string[];

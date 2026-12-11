@@ -1,4 +1,5 @@
 // Semua baca/tulis data website ke Supabase ada di file ini.
+import React from 'react';
 import { supabase } from './supabase';
 import { compressImage } from './compressImage';
 import { Talent, Review, SiteSettings, MediaItem, TalentDocument, Report, ReportReason } from '../types/talent';
@@ -20,6 +21,7 @@ interface TalentRow {
   live_status_text: string | null;
   telegram_username: string;
   telegram_phone: string | null;
+  signup_url: string | null;
   bio: string;
   zodiac: string;
   languages: string[];
@@ -54,6 +56,7 @@ export const toTalent = (r: TalentRow): Talent => ({
   liveStatusText: r.live_status_text ?? undefined,
   telegramUsername: r.telegram_username,
   telegramPhone: r.telegram_phone ?? undefined,
+  signupUrl: r.signup_url ?? undefined,
   bio: r.bio,
   zodiac: r.zodiac,
   languages: r.languages ?? [],
@@ -98,6 +101,31 @@ const LIVE_TIMEOUT_MS = 90_000;
 export const isLiveNow = (t: Talent, now = Date.now()) =>
   t.isLive && Boolean(t.liveHeartbeatAt) && now - new Date(t.liveHeartbeatAt!).getTime() < LIVE_TIMEOUT_MS;
 
+// Bot order pelanggan (alur "Daftar & Chat"). null = belum dipasang -> website pakai chat langsung.
+let orderBotPromise: Promise<string | null> | null = null;
+export function fetchOrderBotUsername(): Promise<string | null> {
+  orderBotPromise ??= Promise.resolve(supabase.rpc('order_bot_username'))
+    .then(({ data, error }) => (error || !data ? null : String(data)))
+    .catch(() => null);
+  return orderBotPromise;
+}
+
+export function useOrderBotUsername(): string | null {
+  const [name, setName] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    fetchOrderBotUsername().then((n) => alive && setName(n));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return name;
+}
+
+// Link "Daftar & Chat" ke bot order, atau null kalau talent ini tidak memakai alur daftar
+export const signupChatUrl = (t: Talent, bot: string | null) =>
+  bot && t.signupUrl && /^https?:\/\//i.test(t.signupUrl.trim()) ? `https://t.me/${bot}?start=t_${t.id}` : null;
+
 // Yang tampil di katalog publik
 export const isPubliclyVisible = (t: Talent) => t.isActive !== false && Boolean(t.idVerifiedAt);
 
@@ -116,6 +144,7 @@ const fromTalent = (t: Talent) => ({
   live_status_text: t.liveStatusText ?? null,
   telegram_username: t.telegramUsername,
   telegram_phone: t.telegramPhone ?? null,
+  signup_url: t.signupUrl?.trim() || null,
   bio: t.bio,
   zodiac: t.zodiac,
   languages: t.languages,

@@ -8,6 +8,7 @@
 // saat permintaannya disetujui / ditolak admin.
 // Secrets: TELEGRAM_TALENT_BOT_TOKEN, NOTIFY_WEBHOOK_SECRET (dipakai sebagai secret_token webhook)
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { TALENT_TOKEN, markReviewed, reviewSignup } from '../_shared/signups.ts';
 
 const ONLINE_HOURS = 12; // otomatis kembali offline kalau talent lupa /offline
 
@@ -475,6 +476,21 @@ Deno.serve(async (req) => {
       const cq = update.callback_query;
       const chatId = cq.message?.chat?.id;
       const data = String(cq.data ?? '');
+
+      // Konfirmasi / tolak bukti daftar pelanggan (alur bot order)
+      if ((data.startsWith('sa:') || data.startsWith('sr:')) && chatId) {
+        const talent = await linkedTalent(chatId);
+        const { data: s } = await db.from('customer_signups').select('talent_id').eq('id', data.slice(3)).maybeSingle();
+        if (!talent || !s || s.talent_id !== talent.id) {
+          await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Pendaftaran ini bukan untuk profil Anda.' });
+          return new Response('ok');
+        }
+        const r = await reviewSignup(db, data.slice(3), data.startsWith('sa:'), 'talent');
+        await tg('answerCallbackQuery', { callback_query_id: cq.id, text: r.message });
+        if (cq.message) await markReviewed(TALENT_TOKEN, cq.message, r.ok ? `${r.message} oleh kamu` : r.message);
+        return new Response('ok');
+      }
+
       await tg('answerCallbackQuery', { callback_query_id: cq.id });
       if (!chatId || cq.message?.chat?.type !== 'private') return new Response('ok');
       await syncUsername(chatId, cq.from ?? {});

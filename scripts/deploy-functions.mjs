@@ -24,6 +24,7 @@ const FUNCTIONS = [
   'push-live',
   'talent-bot',
   'talent-apply',
+  'order-bot',
 ];
 const SECRET_KEYS = [
   'LIVEKIT_URL',
@@ -32,6 +33,7 @@ const SECRET_KEYS = [
   'TELEGRAM_BOT_TOKEN',
   'TELEGRAM_ADMIN_CHAT_ID',
   'TELEGRAM_TALENT_BOT_TOKEN',
+  'TELEGRAM_ORDER_BOT_TOKEN',
   'PUBLIC_SITE_URL',
   'VAPID_PUBLIC_KEY',
   'VAPID_PRIVATE_KEY',
@@ -143,6 +145,9 @@ for (const fn of FUNCTIONS) {
 // 4. Sambungkan bot Telegram talent ke fungsi talent-bot (webhook)
 await setupTalentBot();
 
+// 5. Bot order pelanggan (alur daftar dulu sebelum chat)
+await setupOrderBot();
+
 console.log('\nSelesai.');
 
 async function setupTalentBot() {
@@ -226,4 +231,76 @@ async function setupTalentBot() {
     }
   }
   console.log(`> Bot talent @${me.result.username} siap.`);
+}
+
+async function setupOrderBot() {
+  const botToken = process.env.TELEGRAM_ORDER_BOT_TOKEN?.trim();
+  if (!botToken) {
+    console.warn('\n! TELEGRAM_ORDER_BOT_TOKEN belum diisi — alur "Daftar & Chat" belum aktif (website tetap pakai chat langsung).');
+    return;
+  }
+  const others = [process.env.TELEGRAM_BOT_TOKEN?.trim(), process.env.TELEGRAM_TALENT_BOT_TOKEN?.trim()];
+  if (others.includes(botToken)) {
+    console.warn('\n! TELEGRAM_ORDER_BOT_TOKEN sama dengan bot lain. Pakai bot BARU khusus pelanggan.');
+    return;
+  }
+
+  const api = async (method, body) => {
+    const r = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body ?? {}),
+    });
+    return r.json();
+  };
+
+  console.log('\n> Menyambungkan bot order pelanggan...');
+  const me = await api('getMe');
+  if (!me.ok) {
+    console.warn(`! Token bot order ditolak Telegram: ${me.description}`);
+    return;
+  }
+
+  const hookUrl = `${url}/functions/v1/order-bot`;
+  const info = await api('getWebhookInfo');
+  const existing = info.result?.url ?? '';
+  if (existing && existing !== hookUrl) {
+    console.warn(`! Bot @${me.result.username} sudah tersambung ke sistem lain (${existing}). Tidak diubah.`);
+    return;
+  }
+
+  const set = await api('setWebhook', {
+    url: hookUrl,
+    secret_token: notifySecret,
+    allowed_updates: ['message', 'callback_query'],
+  });
+  if (!set.ok) {
+    console.warn(`! Gagal memasang webhook bot order: ${set.description}`);
+    return;
+  }
+
+  await api('setMyCommands', { commands: [{ command: 'start', description: 'Mulai' }] });
+  await api('setMyDescription', {
+    description:
+      'Bot resmi PARADOX untuk chat dengan talent.\n\n' +
+      '1. Pilih talent di website PARADOX, tekan "Daftar & Chat".\n' +
+      '2. Daftar lewat link yang diberikan bot.\n' +
+      '3. Kirim ID akun & SS bukti daftar di sini.\n' +
+      '4. Setelah dikonfirmasi, kamu langsung bisa chat talent.',
+  });
+  await api('setMyShortDescription', {
+    short_description: 'Bot resmi PARADOX: daftar & konfirmasi sebelum chat dengan talent.',
+  });
+
+  if (process.env.SUPABASE_DB_URL) {
+    const sql = postgres(process.env.SUPABASE_DB_URL, { ssl: 'require', max: 1, onnotice: () => {} });
+    try {
+      await sql`
+        insert into private.app_config (key, value) values ('order_bot_username', ${me.result.username})
+        on conflict (key) do update set value = excluded.value`;
+    } finally {
+      await sql.end();
+    }
+  }
+  console.log(`> Bot order @${me.result.username} siap.`);
 }

@@ -285,6 +285,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       alert('Nama dan Username Telegram wajib diisi!');
       return;
     }
+    if (formData.signupUrl?.trim() && !/^https?:\/\/\S+$/i.test(formData.signupUrl.trim())) {
+      alert('Link Daftar harus diawali https:// (contoh: https://contoh.com/daftar).');
+      return;
+    }
 
     const completeTalent: Talent = {
       // Pertahankan data lain (featured, status tampil, info live, dll.) yang tidak ada di form
@@ -302,6 +306,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       liveStatusText: formData.isLive ? 'Sedang Live Stream' : 'Offline',
       telegramUsername: formData.telegramUsername.replace('@', '').trim(),
       telegramPhone: formData.telegramPhone || '',
+      signupUrl: formData.signupUrl?.trim() || undefined,
       bio: formData.bio || 'Talent VIP profesional.',
       zodiac: formData.zodiac || 'Scorpio',
       languages: formData.languages || ['Indonesia', 'English'],
@@ -823,6 +828,21 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                       placeholder="valerie_paradox_vip"
                       className="w-full px-3 py-2 rounded-lg bg-black/60 border border-cyan-500/40 text-cyan-200 focus:outline-none focus:border-cyan-400 font-mono"
                     />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="text-slate-300 block mb-1 font-semibold">Link Daftar (wajib daftar sebelum chat)</label>
+                    <input
+                      type="url"
+                      value={formData.signupUrl || ''}
+                      onChange={(e) => setFormData({ ...formData, signupUrl: e.target.value })}
+                      placeholder="https://... (kosongkan = pelanggan chat langsung seperti biasa)"
+                      className="w-full px-3 py-2 rounded-lg bg-black/60 border border-amber-500/40 text-amber-100 focus:outline-none focus:border-amber-400 font-mono"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Kalau diisi: tombol di profil jadi <b>Daftar &amp; Chat</b>. Pelanggan daftar lewat link ini, kirim ID &amp; SS bukti ke bot,
+                      lalu dikonfirmasi admin / talent sebelum bisa chat. Username Telegram talent tidak ditampilkan.
+                    </p>
                   </div>
 
                   <div>

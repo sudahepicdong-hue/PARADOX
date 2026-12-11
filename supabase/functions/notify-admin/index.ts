@@ -95,6 +95,17 @@ function buildMessage(event: string, d: Record<string, unknown>, siteUrl: string
         '\nSetujui atau tolak di Admin Studio → Kelola Talent → ikon perisai.' +
         link
       );
+    case 'signup_pending':
+      return (
+        '📝 <b>Bukti daftar pelanggan menunggu konfirmasi</b>\n\n' +
+        `Talent: <b>${esc(d.talent_name)}</b>\n` +
+        `Pelanggan: ${esc(d.customer || '-')}\n` +
+        `ID terdaftar: <code>${esc(d.registered_id)}</code>` +
+        (d.proof_url ? `\n\n<a href="${esc(d.proof_url)}">Lihat SS bukti daftar</a>` : '') +
+        (d.order_bot
+          ? `\n\nSupaya bisa Konfirmasi / Tolak langsung, buka @${esc(d.order_bot)} lalu tekan Start (cukup sekali).`
+          : '')
+      );
     case 'talent_application':
       return (
         `🙋 <b>Pendaftar talent baru</b>\n\n` +

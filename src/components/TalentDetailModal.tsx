@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Talent, Review, UserAccount } from '../types/talent';
+import { signupChatUrl, useOrderBotUsername } from '../lib/db';
 import {
   X,
   ChevronLeft,
@@ -73,6 +74,8 @@ export const TalentDetailModal: React.FC<TalentDetailModalProps> = ({
   const [selectedTopic, setSelectedTopic] = useState<string>(bookingTopics[0].label);
 
   const currentMedia = talent.media[activeMediaIndex] || talent.media[0];
+  // Talent dengan link daftar: pelanggan wajib daftar & dikonfirmasi lewat bot order dulu
+  const signupUrl = signupChatUrl(talent, useOrderBotUsername());
 
   const getCustomTelegramUrl = () => {
     const topicText = (bookingTopics.find((t) => t.label === selectedTopic) ?? bookingTopics[0]).message;
@@ -325,7 +328,36 @@ export const TalentDetailModal: React.FC<TalentDetailModalProps> = ({
                 )}
               </div>
 
-              {/* Telegram Connection & Booking Box */}
+              {/* Alur daftar dulu: username talent disembunyikan, chat dibuka setelah dikonfirmasi */}
+              {signupUrl ? (
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-cyan-950/40 via-[#0A121E] to-[#0A0D14] border border-cyan-500/30 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-[#229ED9] flex items-center justify-center text-white shadow-md shadow-cyan-500/20">
+                      <Send className="w-4 h-4 ml-0.5" />
+                    </div>
+                    <div>
+                      <div className="text-xs text-cyan-300 font-semibold">Chat lewat Bot Resmi PARADOX</div>
+                      <div className="text-sm font-bold text-white">Daftar dulu, lalu chat {talent.name}</div>
+                    </div>
+                  </div>
+                  <ol className="text-xs text-slate-300 space-y-1.5 list-decimal list-inside">
+                    <li>Tekan tombol di bawah, bot PARADOX akan terbuka di Telegram.</li>
+                    <li>Daftar lewat link yang diberikan bot.</li>
+                    <li>Kirim ID akun & SS bukti daftar ke bot.</li>
+                    <li>Setelah dikonfirmasi, kamu langsung bisa chat {talent.name}.</li>
+                  </ol>
+                  <a
+                    href={signupUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-black bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500 hover:brightness-110 shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2 group"
+                  >
+                    <Send className="w-4 h-4 text-black group-hover:translate-x-0.5 transition-transform" />
+                    <span>Daftar & Chat {talent.name}</span>
+                  </a>
+                </div>
+              ) : (
+              /* Telegram Connection & Booking Box */
               <div className="p-5 rounded-2xl bg-gradient-to-br from-cyan-950/40 via-[#0A121E] to-[#0A0D14] border border-cyan-500/30 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -378,6 +410,7 @@ export const TalentDetailModal: React.FC<TalentDetailModalProps> = ({
                   <span>Buka Chat Telegram {talent.name}</span>
                 </a>
               </div>
+              )}
 
               {/* Bio & Services */}
               <div className="space-y-3">

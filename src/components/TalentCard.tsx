@@ -1,6 +1,7 @@
 import { knownServices } from '../lib/services';
 import React from 'react';
 import { Talent } from '../types/talent';
+import { signupChatUrl, useOrderBotUsername } from '../lib/db';
 import { Heart, Star, Send, Radio, Video, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
 
 interface TalentCardProps {
@@ -32,6 +33,8 @@ export const TalentCard: React.FC<TalentCardProps> = ({
     `Halo kak ${talent.name}, aku lihat profil kakak di ${brandName}. Lagi available ga kak? 😊`
   );
   const telegramDirectUrl = `https://t.me/${talent.telegramUsername}?text=${telegramMessage}`;
+  // Talent dengan link daftar: pelanggan wajib daftar & dikonfirmasi lewat bot order dulu
+  const signupUrl = signupChatUrl(talent, useOrderBotUsername());
 
   return (
     <div className="group relative bg-[#0E1017] rounded-2xl border border-white/10 hover:border-red-500/40 transition-all duration-300 flex flex-col overflow-hidden shadow-xl hover:shadow-2xl hover:shadow-red-600/10">
@@ -86,9 +89,11 @@ export const TalentCard: React.FC<TalentCardProps> = ({
 
         {/* Bottom Floating Identity on Photo */}
         <div className="absolute bottom-2 inset-x-2.5 sm:bottom-3 sm:inset-x-3.5 z-10 pointer-events-none">
-          <div className="hidden sm:block text-xs text-red-400 font-mono font-semibold mb-0.5 truncate">
-            @{talent.telegramUsername}
-          </div>
+          {!signupUrl && (
+            <div className="hidden sm:block text-xs text-red-400 font-mono font-semibold mb-0.5 truncate">
+              @{talent.telegramUsername}
+            </div>
+          )}
           <h3 className="text-sm sm:text-lg font-bold text-white flex items-center gap-1 sm:gap-1.5 leading-snug min-w-0">
             <span className="truncate">{talent.name}</span>
             {talent.verified && (
@@ -158,15 +163,15 @@ export const TalentCard: React.FC<TalentCardProps> = ({
           </button>
 
           <a
-            href={telegramDirectUrl}
+            href={signupUrl ?? telegramDirectUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="py-2.5 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold text-white bg-gradient-to-r from-red-600 via-rose-600 to-red-700 hover:brightness-110 shadow-md shadow-red-600/30 transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer"
-            title={`Hubungi ${talent.name} langsung via Telegram`}
+            title={signupUrl ? `Daftar dulu untuk chat dengan ${talent.name}` : `Hubungi ${talent.name} langsung via Telegram`}
           >
             <Send className="w-3.5 h-3.5 text-white shrink-0" />
-            <span className="sm:hidden">Chat</span>
-            <span className="hidden sm:inline">Chat Telegram</span>
+            <span className="sm:hidden">{signupUrl ? 'Daftar' : 'Chat'}</span>
+            <span className="hidden sm:inline">{signupUrl ? 'Daftar & Chat' : 'Chat Telegram'}</span>
           </a>
         </div>
       </div>
